@@ -30,7 +30,12 @@ jobs:
         run: |
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$SDKMANAGER" --licenses > /dev/null || true
-          "$SDKMANAGER" "platforms;android-37"
+          # API 37+ platforms carry a minor version: the package is
+          # platforms;android-37.0, there is no platforms;android-37.
+          "$SDKMANAGER" "platforms;android-37.0" "build-tools;37.0.0"
+          # AGP looks the platform up by the bare android-37 name.
+          ln -sfn android-37.0 "$ANDROID_HOME/platforms/android-37"
+          ls "$ANDROID_HOME/platforms"
 
       # gradle-wrapper.jar is not committed to this repository, so CI
       # installs the pinned Gradle version and runs `gradle` directly
