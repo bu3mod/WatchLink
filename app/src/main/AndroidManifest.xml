@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- BLE + local only. Deliberately NO android.permission.INTERNET:
+         this unofficial app must never contact the vendor's servers.
+         There is no network code, analytics, or ads SDK in the app. -->
+    <uses-permission android:name="android.permission.BLUETOOTH"
+        android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN"
+        android:maxSdkVersion="30" />
+    <!-- v1.1.0 connects by MAC address: no scanning, so no
+         BLUETOOTH_SCAN and no location permission. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <!-- Ask the user to exempt us from battery optimization so
+         Xiaomi/Samsung background management cannot kill the
+         connection. The app itself still has no network access. -->
+    <uses-permission
+        android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- WorkManager declares this for network constraints, which we do
+         not use. Remove it: this app has no business knowing network
+         state, let alone using the network. (WAKE_LOCK from WorkManager
+         is kept; it backs the periodic revival check.) -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"
+        tools:node="remove" />
+
+    <uses-feature android:name="android.hardware.bluetooth_le"
+        android:required="false" />
+
+    <!-- Package visibility: list launchable apps for the per-app
+         notification-forwarding toggles. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
+    <application
+        android:name=".WatchLinkApplication"
+        android:label="@string/app_name"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:theme="@style/Theme.WatchLink"
+        android:allowBackup="false"
+        android:usesCleartextTraffic="false"
+        tools:targetApi="31">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Keeps the BLE connection + auto-reconnect alive. -->
+        <service
+            android:name=".WatchService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
+
+        <!-- Forwards phone notifications to the watch. The user grants
+             access in system settings; the app only reads title/text of
+             notifications it forwards, locally.
+             exported MUST be true: the system (different uid) binds this
+             service, guarded by BIND_NOTIFICATION_LISTENER_SERVICE so
+             only the system can. With exported="false" (v1.0.0-v1.2.2)
+             permission showed as granted but onListenerConnected never
+             fired, so no phone notification was ever forwarded. -->
+        <service
+            android:name=".NotificationForwarderService"
+            android:label="@string/app_name"
+            android:exported="true"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <receiver
+            android:name=".BootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- AlarmManager backstop that revives the foreground service
+             after the process is killed (Xiaomi/Samsung). -->
+        <receiver
+            android:name=".RestartReceiver"
+            android:exported="false" />
+    </application>
+</manifest>
