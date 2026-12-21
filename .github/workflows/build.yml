@@ -22,13 +22,15 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
+      # ubuntu-latest runners ship a preinstalled Android SDK
+      # ($ANDROID_HOME). android-actions/setup-android failed on this
+      # repo's first run, so install the platform with the bundled
+      # sdkmanager instead.
       - name: Install Android platform 37
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platforms;android-37"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-37"
 
       # gradle-wrapper.jar is not committed to this repository, so CI
       # installs the pinned Gradle version and runs `gradle` directly
