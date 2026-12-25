@@ -36,7 +36,6 @@ import androidx.compose.material.icons.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.LinkOff
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.Refresh
@@ -46,25 +45,14 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.Watch
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonGroup
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -75,6 +63,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
@@ -152,21 +141,15 @@ private fun formatDateTime(millis: Long, emptyLabel: String): String =
 @Composable
 private fun SectionCard(
     modifier: Modifier = Modifier,
-    containerColor: androidx.compose.ui.graphics.Color =
-        MaterialTheme.colorScheme.surfaceContainerLow,
+    containerColor: androidx.compose.ui.graphics.Color? = null,
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(containerColor = containerColor)
-    ) {
-        Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            content = content
-        )
-    }
+    GlassCard(
+        modifier = modifier,
+        tint = containerColor,
+        tintAlpha = if (containerColor == null) 0f else 0.42f,
+        content = content
+    )
 }
 
 @Composable
@@ -188,9 +171,20 @@ private fun SwitchRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        GlassSwitch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
+
+
+@Composable
+private fun glassTextFieldColors() =
+    androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+        focusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.45f),
+        unfocusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.30f),
+        disabledContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.20f),
+        focusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
+        unfocusedBorderColor = Color.White.copy(alpha = 0.45f)
+    )
 
 // ---------- home ----------
 
@@ -224,14 +218,12 @@ fun HomeScreen(modifier: Modifier, goToNotifications: () -> Unit, goToSettings: 
     ) {
         state.statusMessage?.let { msg ->
             item {
-                Surface(
-                    shape = MaterialTheme.shapes.large,
-                    color = MaterialTheme.colorScheme.errorContainer,
-                    modifier = Modifier.fillMaxWidth()
+                GlassCard(
+                    tint = MaterialTheme.colorScheme.errorContainer,
+                    tintAlpha = 0.55f
                 ) {
                     Text(
                         msg,
-                        modifier = Modifier.padding(16.dp),
                         color = MaterialTheme.colorScheme.onErrorContainer,
                         style = MaterialTheme.typography.bodyLarge
                     )
@@ -386,7 +378,7 @@ fun HomeScreen(modifier: Modifier, goToNotifications: () -> Unit, goToSettings: 
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    TextButton(onClick = goToNotifications) { Text("設定") }
+                    GlassTextButton(onClick = goToNotifications) { Text("設定") }
                 }
             }
         }
@@ -438,7 +430,7 @@ private fun SetupStep(
             )
         }
         if (!done) {
-            FilledTonalButton(onClick = onAction) { Text(actionLabel) }
+            GlassTonalButton(onClick = onAction) { Text(actionLabel) }
         }
     }
 }
@@ -458,10 +450,15 @@ private fun ConnectionCard(state: WatchState, goToSettings: () -> Unit) {
         }
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Surface(
-                shape = MaterialTheme.shapes.extraLarge,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(64.dp)
+            Box(
+                modifier = Modifier
+                    .size(64.dp)
+                    .glass(
+                        shape = androidx.compose.foundation.shape.CircleShape,
+                        tint = MaterialTheme.colorScheme.primary,
+                        tintAlpha = 0.85f,
+                        elevation = 8.dp
+                    )
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     when (state.conn) {
@@ -528,49 +525,38 @@ private fun ConnectionCard(state: WatchState, goToSettings: () -> Unit) {
 
         when (state.conn) {
             ConnState.READY -> {
-                ButtonGroup(
-                    overflowIndicator = { menuState ->
-                        FilledIconButton(
-                            onClick = {
-                                if (menuState.isShowing) menuState.dismiss()
-                                else menuState.show()
-                            }
-                        ) {
-                            Icon(Icons.Filled.MoreVert, contentDescription = "その他")
-                        }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    GlassButton(onClick = { WatchManager.syncTime() }) {
+                        Icon(Icons.Filled.Schedule, contentDescription = null)
+                        Spacer(Modifier.width(6.dp))
+                        Text("時刻同期")
                     }
-                ) {
-                    clickableItem(
-                        onClick = { WatchManager.syncTime() },
-                        label = "時刻同期",
-                        icon = { Icon(Icons.Filled.Schedule, contentDescription = null) }
-                    )
-                    clickableItem(
-                        onClick = { WatchManager.findWatch() },
-                        label = "探す",
-                        icon = { Icon(Icons.Filled.Vibration, contentDescription = null) }
-                    )
-                    clickableItem(
-                        onClick = { WatchManager.refreshData() },
-                        label = "更新",
-                        icon = { Icon(Icons.Filled.Refresh, contentDescription = null) }
-                    )
+                    GlassTonalButton(onClick = { WatchManager.findWatch() }) {
+                        Icon(Icons.Filled.Vibration, contentDescription = null)
+                        Spacer(Modifier.width(6.dp))
+                        Text("探す")
+                    }
+                    GlassTonalButton(onClick = { WatchManager.refreshData() }) {
+                        Icon(Icons.Filled.Refresh, contentDescription = null)
+                        Spacer(Modifier.width(6.dp))
+                        Text("更新")
+                    }
                 }
-                TextButton(onClick = { WatchManager.disconnect() }) {
+                GlassTextButton(onClick = { WatchManager.disconnect() }) {
                     Icon(Icons.Filled.LinkOff, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                     Text("切断する")
                 }
             }
             ConnState.CONNECTING, ConnState.SETUP -> {
-                OutlinedButton(onClick = { WatchManager.disconnect() }) {
+                GlassOutlinedButton(onClick = { WatchManager.disconnect() }) {
                     Text("キャンセル")
                 }
             }
             ConnState.DISCONNECTED -> {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (state.rememberedAddress != null) {
-                        Button(
+                        GlassButton(
                             onClick = {
                                 if (WatchManager.hasBluetoothPermission()) {
                                     WatchManager.connectSaved()
@@ -584,13 +570,13 @@ private fun ConnectionCard(state: WatchState, goToSettings: () -> Unit) {
                             Spacer(Modifier.width(8.dp))
                             Text("再接続")
                         }
-                        FilledTonalButton(onClick = goToSettings) {
+                        GlassTonalButton(onClick = goToSettings) {
                             Icon(Icons.Filled.Bluetooth, contentDescription = null)
                             Spacer(Modifier.width(8.dp))
                             Text("MACを変更")
                         }
                     } else {
-                        Button(onClick = goToSettings) {
+                        GlassButton(onClick = goToSettings) {
                             Icon(Icons.Filled.Bluetooth, contentDescription = null)
                             Spacer(Modifier.width(8.dp))
                             Text("設定でMACアドレスを入力")
@@ -617,45 +603,29 @@ private fun MetricCard(
     subtitle: String,
     onClick: (() -> Unit)? = null
 ) {
-    val cardModifier = modifier
-    val shape = MaterialTheme.shapes.extraLarge
-    val colors = CardDefaults.cardColors(
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-    )
-    val body: @Composable () -> Unit = {
-        Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    icon, contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(22.dp)
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(title, style = MaterialTheme.typography.titleSmall)
-            }
-            Text(
-                value,
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold
+    GlassCard(
+        modifier = modifier,
+        onClick = onClick
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                icon, contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(22.dp)
             )
-            Text(
-                subtitle,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Spacer(Modifier.width(8.dp))
+            Text(title, style = MaterialTheme.typography.titleSmall)
         }
-    }
-    if (onClick != null) {
-        Card(onClick = onClick, modifier = cardModifier, shape = shape, colors = colors) {
-            body()
-        }
-    } else {
-        Card(modifier = cardModifier, shape = shape, colors = colors) {
-            body()
-        }
+        Text(
+            value,
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold
+        )
+        Text(
+            subtitle,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
@@ -802,12 +772,12 @@ fun NotificationsScreen(modifier: Modifier) {
                     }
                     when (listenerState) {
                         ListenerUiState.NO_PERMISSION -> {
-                            Button(onClick = { openNotificationAccessSettings(context) }) {
+                            GlassButton(onClick = { openNotificationAccessSettings(context) }) {
                                 Text("設定を開く")
                             }
                         }
                         ListenerUiState.PERMISSION_NOT_BOUND -> {
-                            Button(onClick = {
+                            GlassButton(onClick = {
                                 val sent = NotificationForwarderService
                                     .requestRebindManual(context)
                                 rebindFeedback = if (sent) {
@@ -843,7 +813,7 @@ fun NotificationsScreen(modifier: Modifier) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                HorizontalDivider()
+                HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f))
                 SwitchRow(
                     icon = Icons.Filled.Notifications,
                     title = "通知をウォッチへ転送",
@@ -851,7 +821,7 @@ fun NotificationsScreen(modifier: Modifier) {
                     checked = settings.notificationForwarding,
                     onCheckedChange = { Prefs.setNotificationForwarding(it) }
                 )
-                HorizontalDivider()
+                HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f))
                 SwitchRow(
                     icon = Icons.Filled.Vibration,
                     title = "通知時にウォッチを鳴らす",
@@ -871,15 +841,15 @@ fun NotificationsScreen(modifier: Modifier) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         (1..3).forEach { count ->
-                            FilterChip(
+                            GlassChip(
                                 selected = settings.ringRepeatCount == count,
                                 onClick = { Prefs.setRingRepeatCount(count) },
-                                label = { Text("${count}回") }
+                                label = "${count}回"
                             )
                         }
                     }
                 }
-                FilledTonalButton(
+                GlassTonalButton(
                     onClick = {
                         WatchManager.sendWatchNotification(
                             NotificationLogic.Type.OTHER,
@@ -958,6 +928,8 @@ fun NotificationsScreen(modifier: Modifier) {
                     label = { Text("アプリを検索") },
                     leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                     singleLine = true,
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
+                    colors = glassTextFieldColors(),
                     modifier = Modifier.fillMaxWidth()
                 )
                 if (!appsLoaded) {
@@ -974,13 +946,8 @@ fun NotificationsScreen(modifier: Modifier) {
 
         items(visibleApps, key = { it.packageName }) { app ->
             val enabled = app.packageName !in settings.disabledPackages
-            Surface(
-                shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                modifier = Modifier.fillMaxWidth()
-            ) {
+            GlassCard {
                 Row(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (app.icon != null) {
@@ -999,7 +966,7 @@ fun NotificationsScreen(modifier: Modifier) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    Switch(
+                    GlassSwitch(
                         checked = enabled,
                         onCheckedChange = { Prefs.setAppForwarding(app.packageName, it) }
                     )
@@ -1022,12 +989,14 @@ fun SettingsScreen(modifier: Modifier, openDiagnostics: () -> Unit) {
     if (confirmForget) {
         AlertDialog(
             onDismissRequest = { confirmForget = false },
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
             title = { Text("ウォッチの登録を解除しますか？") },
             text = {
                 Text("接続を切り、保存したMACアドレスを削除して自動再接続と常駐を止めます。")
             },
             confirmButton = {
-                TextButton(
+                GlassTextButton(
                     onClick = {
                         confirmForget = false
                         WatchManager.forget()
@@ -1035,7 +1004,7 @@ fun SettingsScreen(modifier: Modifier, openDiagnostics: () -> Unit) {
                 ) { Text("解除する") }
             },
             dismissButton = {
-                TextButton(onClick = { confirmForget = false }) { Text("キャンセル") }
+                GlassTextButton(onClick = { confirmForget = false }) { Text("キャンセル") }
             }
         )
     }
@@ -1095,7 +1064,7 @@ fun SettingsScreen(modifier: Modifier, openDiagnostics: () -> Unit) {
                 )
                 InfoRow("最終時刻同期", formatTime(state.lastSyncMillis))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    FilledTonalButton(
+                    GlassTonalButton(
                         onClick = { WatchManager.bond() },
                         enabled = state.conn == ConnState.READY
                     ) {
@@ -1104,7 +1073,7 @@ fun SettingsScreen(modifier: Modifier, openDiagnostics: () -> Unit) {
                         Text("ボンド")
                     }
                     if (state.rememberedAddress != null) {
-                        OutlinedButton(onClick = { confirmForget = true }) {
+                        GlassOutlinedButton(onClick = { confirmForget = true }) {
                             Text("登録を解除")
                         }
                     }
@@ -1122,12 +1091,14 @@ fun SettingsScreen(modifier: Modifier, openDiagnostics: () -> Unit) {
             SectionCard {
                 Text("このアプリについて", style = MaterialTheme.typography.titleLarge)
                 Text(
-                    "WatchLink 1.2.0（非公式）\n" +
+                    "WatchLink 1.3.0（非公式）\n" +
+                        "Liquid Glass風UI: 背景ぼかしと屈折レンズ、" +
+                        "動的なハイライトとスプリングアニメーション。\n" +
                         "本家サーバーには一切接続しません。インターネット権限自体が無く、" +
                         "Bluetoothとスマホ内だけの処理で動きます。",
                     style = MaterialTheme.typography.bodyLarge
                 )
-                OutlinedButton(onClick = openDiagnostics) {
+                GlassOutlinedButton(onClick = openDiagnostics) {
                     Text("診断ログを見る")
                 }
             }
@@ -1200,15 +1171,17 @@ private fun MacAddressCard(state: WatchState) {
                 keyboardType = KeyboardType.Ascii,
                 autoCorrectEnabled = false
             ),
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
+            colors = glassTextFieldColors(),
             modifier = Modifier.fillMaxWidth()
         )
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Button(onClick = { submit(connectNow = true) }) {
+            GlassButton(onClick = { submit(connectNow = true) }) {
                 Icon(Icons.Filled.Link, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text("保存して接続")
             }
-            FilledTonalButton(onClick = { submit(connectNow = false) }) {
+            GlassTonalButton(onClick = { submit(connectNow = false) }) {
                 Text("保存のみ")
             }
         }
@@ -1263,7 +1236,7 @@ private fun BackgroundPersistenceCard(tick: Int) {
                 WatchManager.applyKeepAliveSettings()
             }
         )
-        HorizontalDivider()
+        HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f))
         GuideRow(
             done = batteryExempt,
             title = "バッテリー最適化の除外",
@@ -1363,7 +1336,7 @@ private fun GuideRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        FilledTonalButton(onClick = onAction) { Text(actionLabel) }
+        GlassTonalButton(onClick = onAction) { Text(actionLabel) }
     }
 }
 

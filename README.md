@@ -17,9 +17,9 @@ Licensed under the [MIT License](LICENSE).
 - **本家サーバーに一切接続しません。** `android.permission.INTERNET` 自体を
   宣言しておらず、ネットワークコード・解析・広告SDKもありません。
   Bluetooth（BLE）とスマホ内の処理だけで動きます。
-- UIは Material 3 Expressive 公式コンポーネントのみ
-  （MaterialExpressiveTheme / MotionScheme.expressive / dynamic color /
-  LoadingIndicator / wavy progress / ButtonGroup / NavigationBar）。
+- UIは v1.3.0 で Liquid Glass 風に刷新（下記）。テーマ基盤は
+  Material 3 Expressive（MaterialExpressiveTheme /
+  MotionScheme.expressive / dynamic color）。
 - プロトコルはクリーンルーム実装（GATTキューの競合修正込み）。
   互換性のためのプロトコル事実（UUID・パケット形式・コマンド番号）のみを
   再現し、コードは全てオリジナルです。本家アプリのコード・アセットは
@@ -94,6 +94,18 @@ Xiaomi/Samsung実機での常駐生存は未検証です（対策は実装済み
 [MIT License](LICENSE)
 
 ## 変更履歴
+
+- **v1.3.0** (2026-12-26): Liquid Glass風UIに全面刷新（機能は不変）。
+  レイヤードなグラデーション＋カラーブロブ背景の上をコンテンツが
+  スクロールし、浮遊するガラスのトップバー／タブバーが背景を実際に
+  ぼかす（コンテンツをGraphicsLayerに記録してRenderEffectでぼかし、
+  API 31+）。タブ選択は屈折レンズとしてスプリングで移動し、API 33+では
+  AGSL RuntimeShaderがレンズ内の背景を拡大・屈折させる（API 31–32は
+  拡大描画、API 30以下は半透明ティントにフォールバック）。全カード／
+  ボタン／スイッチ／チップにスペキュラ縁（左上から光る1dpグラデーション
+  枠＋内側ハイライト）、指に追従するハイライト、押下時の膨らみ
+  （リップルの代わり）、スイッチのつまみの膨らみ、タブバーのドラッグ＋
+  伸縮を実装。旧バージョンのRelease/APKはそのまま残ります。
 
 - **v1.2.3** (2026-12-21): 通知リスナーが一度もバインドされなかった
   根本原因を修正。v1.0.0以来 `NotificationForwarderService` が
